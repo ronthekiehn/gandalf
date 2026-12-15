@@ -20,6 +20,8 @@ const fileManager = new GoogleAIFileManager(apiKey);
 
 const port = process.env.PORT || 1234;
 const host = process.env.HOST || '0.0.0.0';
+const sourceCommit = process.env.SOURCE_COMMIT ?? '';
+const revision = /^[a-f0-9]{40}$/i.test(sourceCommit) ? sourceCommit.toLowerCase() : null;
 const OUTPUT_DIR = path.join(__dirname, 'generated-images');
 
 class RateLimiter {
@@ -189,9 +191,13 @@ const server = http.createServer((req, res) => {
   
   corsMiddleware(req, res, () => {
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store'
+      });
       res.end(JSON.stringify({
         status: 'healthy',
+        revision,
         timestamp: new Date().toISOString(),
         activeConnections: wss.clients.size,
         activeRooms: rooms.size
